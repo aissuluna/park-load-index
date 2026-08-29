@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Индекс перегруженности парка</title>
+<style>
+  :root{
+    --stone-50:#f4f5f2;
+    --stone-100:#e9eae4;
+    --stone-200:#d6d8cf;
+    --spruce-900:#102a43;
+    --spruce-700:#173f63;
+    --ink:#25291f;
+    --ink-soft:#5c6255;
+    --line:#c7cbc0;
+
+    --z-low:#4c8c5b;
+    --z-low-bg:#e8f2e9;
+    --z-mod:#c99a2e;
+    --z-mod-bg:#f7f0dc;
+    --z-high:#d9722f;
+    --z-high-bg:#fbe9dc;
+    --z-crit:#b6402f;
+    --z-crit-bg:#f7dfda;
+
+    --radius:10px;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(ellipse at top left, #ffffff 0%, var(--stone-50) 55%),
+      var(--stone-50);
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:48px 20px 80px;
+  }
+
+  .sheet{
+    width:100%;
+    max-width:520px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:0 1px 2px rgba(30,51,40,0.04), 0 12px 32px -16px rgba(30,51,40,0.18);
+    overflow:hidden;
+  }
+
+  .sheet__header{
+    background:var(--spruce-900);
+    color:var(--stone-50);
+    padding:26px 28px 22px;
+    position:relative;
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:#9fbba9;
+    margin:0 0 8px;
+  }
+  h1{
+    margin:0;
+    font-size:22px;
+    line-height:1.25;
+    font-weight:650;
+    letter-spacing:-0.01em;
+  }
+  .header-sub{
+    margin:8px 0 0;
+    font-size:13px;
+    color:#b7ceb9;
+    line-height:1.5;
+  }
+
+  form{
+    padding:26px 28px 8px;
+  }
+
+  .field{
+    margin-bottom:18px;
+  }
+  .field label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin-bottom:7px;
+    letter-spacing:.01em;
+  }
+  .field input[type="number"]{
+    width:100%;
+    padding:11px 12px;
+    font-size:15px;
+    font-family:var(--mono);
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:var(--stone-50);
+    color:var(--ink);
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .field input[type="number"]:focus{
+    outline:none;
+    border-color:var(--spruce-700);
+    background:#fff;
+  }
+  .field input[type="number"]:focus-visible{
+    outline:2px solid var(--spruce-700);
+    outline-offset:1px;
+  }
+  .hint{
+    font-size:11.5px;
+    color:#8c9285;
+    margin-top:5px;
+  }
+
+  .toggle-row{
+    display:flex;
+    gap:8px;
+  }
+  .toggle-row .opt{
+    flex:1;
+  }
+  .toggle-row input{
+    display:none;
+  }
+  .toggle-row .opt-label{
+    display:block;
+    text-align:center;
+    padding:10px 8px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    cursor:pointer;
+    background:var(--stone-50);
+    transition:all .15s ease;
+    user-select:none;
+  }
+  .toggle-row input:checked + .opt-label{
+    background:var(--spruce-900);
+    border-color:var(--spruce-900);
+    color:#fff;
+  }
+  .toggle-row input:focus-visible + .opt-label{
+    outline:2px solid var(--spruce-700);
+    outline-offset:2px;
+  }
+
+  .two-col{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+  }
+
+  .calc-btn{
+    width:100%;
+    padding:13px;
+    margin:6px 0 24px;
+    border:none;
+    border-radius:8px;
+    background:var(--spruce-900);
+    color:#fff;
+    font-size:14.5px;
+    font-weight:650;
+    letter-spacing:.01em;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .calc-btn:hover{ background:var(--spruce-700); }
+  .calc-btn:active{ transform:translateY(1px); }
+  .calc-btn:focus-visible{
+    outline:2px solid var(--spruce-700);
+    outline-offset:2px;
+  }
+
+  .result{
+    margin:0 28px 26px;
+    border-top:1px dashed var(--line);
+    padding-top:22px;
+  }
+
+  .result[hidden]{ display:none; }
+
+  .result-status{
+    display:inline-block;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.03em;
+    text-transform:uppercase;
+    padding:5px 10px;
+    border-radius:999px;
+    margin-bottom:12px;
+  }
+
+  .result-value{
+    font-family:var(--mono);
+    font-size:52px;
+    font-weight:600;
+    line-height:1;
+    letter-spacing:-0.02em;
+    margin:0 0 4px;
+  }
+  .result-value sup{
+    font-size:22px;
+    font-weight:500;
+    margin-left:2px;
+  }
+
+  .result-desc{
+    font-size:13px;
+    color:var(--ink-soft);
+    line-height:1.55;
+    margin:0 0 18px;
+  }
+
+  /* gauge */
+  .gauge{
+    position:relative;
+    height:10px;
+    border-radius:999px;
+    background:linear-gradient(to right,
+      var(--z-low) 0%, var(--z-low) 49%,
+      var(--z-mod) 49%, var(--z-mod) 74%,
+      var(--z-high) 74%, var(--z-high) 89%,
+      var(--z-crit) 89%, var(--z-crit) 100%);
+    margin-bottom:8px;
+  }
+  .gauge__marker{
+    position:absolute;
+    top:-5px;
+    width:3px;
+    height:20px;
+    background:var(--ink);
+    border-radius:2px;
+    transform:translateX(-1.5px);
+    transition:left .5s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 0 0 3px #fff;
+  }
+  .gauge__scale{
+    display:flex;
+    justify-content:space-between;
+    font-family:var(--mono);
+    font-size:10.5px;
+    color:#9aa093;
+  }
+
+  .export-actions{
+    display:grid;
+    gap:8px;
+    margin-top:18px;
+  }
+
+  .export-actions[hidden]{ display:none; }
+
+  .export-btn{
+    width:100%;
+    padding:11px 12px;
+    border:1px solid var(--spruce-900);
+    border-radius:8px;
+    background:var(--spruce-900);
+    color:#fff;
+    font-size:13.5px;
+    font-weight:650;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease, border-color .15s ease;
+  }
+
+  .export-btn:hover{
+    background:var(--spruce-700);
+    border-color:var(--spruce-700);
+  }
+
+  .export-btn:active{ transform:translateY(1px); }
+
+  .export-btn:focus-visible{
+    outline:2px solid var(--spruce-700);
+    outline-offset:2px;
+  }
+
+  .export-btn--secondary{
+    background:#fff;
+    color:var(--spruce-900);
+  }
+
+  .export-btn--secondary:hover{
+    background:var(--stone-50);
+    color:var(--spruce-700);
+  }
+
+  .share-note{
+    min-height:16px;
+    margin:1px 0 0;
+    font-size:11.5px;
+    color:#687064;
+    text-align:center;
+  }
+
+  details.method{
+    margin:0 28px 28px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  details.method summary{
+    cursor:pointer;
+    font-weight:600;
+    color:var(--spruce-700);
+    outline:none;
+  }
+  details.method summary:focus-visible{
+    outline:2px solid var(--spruce-700);
+    outline-offset:2px;
+  }
+  details.method .method-body{
+    margin-top:10px;
+    line-height:1.6;
+    padding:12px 14px;
+    background:var(--stone-50);
+    border-radius:8px;
+    border:1px solid var(--line);
+  }
+  details.method code{
+    font-family:var(--mono);
+    font-size:11.5px;
+    background:var(--stone-100);
+    padding:1px 5px;
+    border-radius:4px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .gauge__marker{ transition:none; }
+  }
+
+  @media (max-width:480px){
+    body{ padding:24px 12px 60px; }
+    .sheet__header{ padding:22px 20px 18px; }
+    form{ padding:22px 20px 4px; }
+    .result{ margin:0 20px 22px; }
+    details.method{ margin:0 20px 24px; }
+    .result-value{ font-size:44px; }
+    .export-btn{ font-size:13px; }
+  }
+</style>
+</head>
+<body>
+
+<main class="sheet">
+  <div class="sheet__header">
+    <p class="eyebrow">Полевой инструмент · национальные парки</p>
+    <h1>Индекс перегруженности парка</h1>
+    <p class="header-sub">Оценка туристической нагрузки по числу посетителей, вместимости, сезону и типу дня.</p>
+  </div>
+
+  <form id="calc-form">
+    <div class="field">
+      <label for="visitors">Посетителей за день</label>
+      <input type="number" id="visitors" min="0" step="1" inputmode="numeric" placeholder="например, 3200" required>
+    </div>
+
+    <div class="field">
+      <label for="capacity">Комфортная вместимость парка (чел./день)</label>
+      <input type="number" id="capacity" min="1" step="1" inputmode="numeric" placeholder="например, 2500" required>
+      <p class="hint">Максимум, который парк выдерживает без деградации троп и опыта посетителей</p>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>Сезон</label>
+        <div class="toggle-row">
+          <div class="opt">
+            <input type="radio" name="season" id="season-high" value="high" checked>
+            <label class="opt-label" for="season-high">Высокий</label>
+          </div>
+          <div class="opt">
+            <input type="radio" name="season" id="season-low" value="low">
+            <label class="opt-label" for="season-low">Низкий</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>День недели</label>
+        <div class="toggle-row">
+          <div class="opt">
+            <input type="radio" name="day" id="day-weekend" value="weekend" checked>
+            <label class="opt-label" for="day-weekend">Выходной</label>
+          </div>
+          <div class="opt">
+            <input type="radio" name="day" id="day-weekday" value="weekday">
+            <label class="opt-label" for="day-weekday">Будний</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="calc-btn">Рассчитать индекс</button>
+  </form>
+
+  <section class="result" id="result" hidden aria-live="polite">
+    <span class="result-status" id="result-status"></span>
+    <p class="result-value" id="result-value">0<sup>%</sup></p>
+    <p class="result-desc" id="result-desc"></p>
+
+    <div class="gauge">
+      <div class="gauge__marker" id="gauge-marker" style="left:0%"></div>
+    </div>
+    <div class="gauge__scale">
+      <span>0</span><span>50</span><span>75</span><span>90</span><span>100</span>
+    </div>
+
+    <div class="export-actions" id="export-actions" hidden>
+      <button type="button" class="export-btn" id="download-image">Скачать как изображение</button>
+      <button type="button" class="export-btn export-btn--secondary" id="share-result">Поделиться расчётом</button>
+      <p class="share-note" id="share-note" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <details class="method">
+    <summary>Методика расчёта</summary>
+    <div class="method-body">
+      Базовая нагрузка: <code>(посетители / вместимость) × 100</code>.<br>
+      Затем применяются условные коэффициенты сезона и дня недели, отражающие типичное усиление
+      нагрузки на инфраструктуру и тропы:<br><br>
+      Сезон — высокий: <code>×1.15</code>, низкий: <code>×0.90</code><br>
+      День — выходной: <code>×1.10</code>, будний: <code>×0.95</code><br><br>
+      Итоговое значение ограничивается диапазоном 0–100%. Пороги статуса:
+      &lt;50% — низкая, 50–74% — умеренная, 75–89% — высокая, ≥90% — критическая перегрузка.<br><br>
+      Коэффициенты — условные экспертные допущения для прикидочной оценки, не калиброванные эмпирические
+      величины; при необходимости их легко изменить в коде (переменные <code>SEASON_COEF</code> и <code>DAY_COEF</code>).
+    </div>
+  </details>
+</main>
+
+<script>
+  const SEASON_COEF = { high: 1.15, low: 0.90 };
+  const DAY_COEF    = { weekend: 1.10, weekday: 0.95 };
+
+  const ZONES = [
+    { max:50,  key:'low',  label:'Низкая нагрузка',        color:'--z-low',  bg:'--z-low-bg',
+      desc:'Парк работает в комфортном режиме, инфраструктура и тропы не испытывают заметного давления.' },
+    { max:75,  key:'mod',  label:'Умеренная нагрузка',      color:'--z-mod',  bg:'--z-mod-bg',
+      desc:'Нагрузка ощутима в пиковые часы, но остаётся в пределах штатной ёмкости парка.' },
+    { max:90,  key:'high', label:'Высокая нагрузка',        color:'--z-high', bg:'--z-high-bg',
+      desc:'Парк приближается к пределу вместимости — стоит рассмотреть меры по регулированию потока.' },
+    { max:101, key:'crit', label:'Критическая перегрузка',  color:'--z-crit', bg:'--z-crit-bg',
+      desc:'Нагрузка превышает комфортную вместимость — высокий риск деградации троп и снижения качества опыта.' }
+  ];
+
+  const form        = document.getElementById('calc-form');
+  const resultBox    = document.getElementById('result');
+  const statusEl     = document.getElementById('result-status');
+  const valueEl      = document.getElementById('result-value');
+  const descEl       = document.getElementById('result-desc');
+  const markerEl     = document.getElementById('gauge-marker');
+  const root         = document.documentElement;
+  const exportActions = document.getElementById('export-actions');
+  const downloadImageBtn = document.getElementById('download-image');
+  const shareResultBtn = document.getElementById('share-result');
+  const shareNote = document.getElementById('share-note');
+
+  function calculateAndRender(visitors, capacity, season, day, shouldScroll = true){
+    if (!isFinite(visitors) || !isFinite(capacity) || capacity <= 0 || visitors < 0){
+      resultBox.hidden = false;
+      exportActions.hidden = true;
+      statusEl.textContent = 'Проверьте данные';
+      statusEl.style.color = '#b6402f';
+      statusEl.style.background = '#f7dfda';
+      valueEl.innerHTML = '—';
+      valueEl.style.color = '';
+      descEl.textContent = 'Вместимость должна быть больше нуля, число посетителей — не отрицательным.';
+      markerEl.style.left = '0%';
+      return false;
+    }
+
+    const base = (visitors / capacity) * 100;
+    let index = base * SEASON_COEF[season] * DAY_COEF[day];
+    index = Math.max(0, Math.min(100, index));
+
+    const zone = ZONES.find(z => index < z.max);
+
+    resultBox.hidden = false;
+    exportActions.hidden = false;
+    statusEl.textContent = zone.label;
+    statusEl.style.color = getComputedStyle(root).getPropertyValue(zone.color).trim();
+    statusEl.style.background = getComputedStyle(root).getPropertyValue(zone.bg).trim();
+
+    valueEl.innerHTML = index.toFixed(1) + '<sup>%</sup>';
+    valueEl.style.color = getComputedStyle(root).getPropertyValue(zone.color).trim();
+    descEl.textContent = zone.desc;
+    markerEl.style.left = index + '%';
+    shareNote.textContent = '';
+
+    if (shouldScroll){
+      resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    return { index, zone };
+  }
+
+  function getCurrentParams(){
+    return {
+      visitors: parseFloat(document.getElementById('visitors').value),
+      capacity: parseFloat(document.getElementById('capacity').value),
+      season: document.querySelector('input[name="season"]:checked').value,
+      day: document.querySelector('input[name="day"]:checked').value
+    };
+  }
+
+  function makeShareUrl(){
+    const p = getCurrentParams();
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.searchParams.set('v', p.visitors);
+    url.searchParams.set('c', p.capacity);
+    url.searchParams.set('s', p.season);
+    url.searchParams.set('d', p.day);
+    return url.toString();
+  }
+
+  function escapeXml(value){
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
+  function downloadResultAsImage(){
+    const p = getCurrentParams();
+    const calculated = calculateAndRender(p.visitors, p.capacity, p.season, p.day, false);
+    if (!calculated) return;
+
+    const seasonLabel = p.season === 'high' ? 'Высокий' : 'Низкий';
+    const dayLabel = p.day === 'weekend' ? 'Выходной' : 'Будний';
+    const index = calculated.index.toFixed(1);
+    const zone = calculated.zone;
+
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+        <rect width="1200" height="900" fill="#ffffff"/>
+        <rect x="0" y="0" width="1200" height="190" fill="#102a43"/>
+        <text x="70" y="70" font-family="Arial, sans-serif" font-size="22" fill="#a9c3d8">ПОЛЕВОЙ ИНСТРУМЕНТ · НАЦИОНАЛЬНЫЕ ПАРКИ</text>
+        <text x="70" y="125" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#ffffff">Индекс перегруженности парка</text>
+        <text x="70" y="160" font-family="Arial, sans-serif" font-size="20" fill="#c8d8e5">Расчёт для передачи коллеге</text>
+
+        <rect x="70" y="235" width="1060" height="120" rx="16" fill="#f4f5f2"/>
+        <text x="105" y="280" font-family="Arial, sans-serif" font-size="21" fill="#5c6255">Посетителей за день</text>
+        <text x="105" y="325" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#25291f">${escapeXml(p.visitors)}</text>
+        <text x="410" y="280" font-family="Arial, sans-serif" font-size="21" fill="#5c6255">Комфортная вместимость</text>
+        <text x="410" y="325" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#25291f">${escapeXml(p.capacity)}</text>
+        <text x="760" y="280" font-family="Arial, sans-serif" font-size="21" fill="#5c6255">Сезон / день</text>
+        <text x="760" y="325" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#25291f">${seasonLabel} · ${dayLabel}</text>
+
+        <text x="70" y="440" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#5c6255">Результат</text>
+        <text x="70" y="540" font-family="Arial, sans-serif" font-size="86" font-weight="700" fill="#102a43">${index}%</text>
+        <text x="70" y="585" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#25291f">${escapeXml(zone.label)}</text>
+        <text x="70" y="630" font-family="Arial, sans-serif" font-size="20" fill="#5c6255">${escapeXml(zone.desc)}</text>
+
+        <rect x="70" y="700" width="1060" height="18" rx="9" fill="#d6d8cf"/>
+        <rect x="70" y="700" width="${1060 * calculated.index / 100}" height="18" rx="9" fill="#173f63"/>
+        <text x="70" y="755" font-family="Arial, sans-serif" font-size="17" fill="#8c9285">0</text>
+        <text x="585" y="755" font-family="Arial, sans-serif" font-size="17" fill="#8c9285">50</text>
+        <text x="830" y="755" font-family="Arial, sans-serif" font-size="17" fill="#8c9285">75</text>
+        <text x="1020" y="755" font-family="Arial, sans-serif" font-size="17" fill="#8c9285">90</text>
+        <text x="1105" y="755" font-family="Arial, sans-serif" font-size="17" fill="#8c9285">100</text>
+
+        <text x="70" y="835" font-family="Arial, sans-serif" font-size="16" fill="#8c9285">Индекс рассчитан на основе заданных параметров калькулятора.</text>
+      </svg>`;
+
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+
+    img.onload = function(){
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 900;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      canvas.toBlob(function(pngBlob){
+        URL.revokeObjectURL(url);
+        if (!pngBlob) {
+          shareNote.textContent = 'Не удалось создать изображение.';
+          return;
+        }
+        const downloadUrl = URL.createObjectURL(pngBlob);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = 'park-load-index-result.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        shareNote.textContent = 'Изображение готово.';
+      }, 'image/png');
+    };
+
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      shareNote.textContent = 'Не удалось создать изображение.';
+    };
+
+    img.src = url;
+  }
+
+  async function shareResult(){
+    const p = getCurrentParams();
+    if (!calculateAndRender(p.visitors, p.capacity, p.season, p.day, false)) return;
+
+    const url = makeShareUrl();
+    const shareData = {
+      title: 'Индекс перегруженности парка',
+      text: `Расчёт: ${valueEl.textContent} — ${statusEl.textContent}`,
+      url
+    };
+
+    try {
+      if (navigator.share){
+        await navigator.share(shareData);
+        shareNote.textContent = 'Расчёт отправлен.';
+      } else if (navigator.clipboard && window.isSecureContext){
+        await navigator.clipboard.writeText(url);
+        shareNote.textContent = 'Ссылка скопирована в буфер обмена.';
+      } else {
+        const temp = document.createElement('textarea');
+        temp.value = url;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+        shareNote.textContent = 'Ссылка скопирована в буфер обмена.';
+      }
+    } catch (err){
+      if (err && err.name === 'AbortError') return;
+      shareNote.textContent = 'Не удалось поделиться ссылкой. Скопируйте её из адресной строки.';
+    }
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    const p = getCurrentParams();
+    calculateAndRender(p.visitors, p.capacity, p.season, p.day);
+    if (isFinite(p.visitors) && isFinite(p.capacity) && p.capacity > 0 && p.visitors >= 0){
+      const url = makeShareUrl();
+      window.history.replaceState({}, '', url);
+    }
+  });
+
+  downloadImageBtn.addEventListener('click', downloadResultAsImage);
+  shareResultBtn.addEventListener('click', shareResult);
+
+  // Restore a calculation when the page is opened from a shared URL.
+  (function restoreFromUrl(){
+    const params = new URLSearchParams(window.location.search);
+    const v = parseFloat(params.get('v'));
+    const c = parseFloat(params.get('c'));
+    const s = params.get('s');
+    const d = params.get('d');
+
+    if (
+      isFinite(v) && v >= 0 &&
+      isFinite(c) && c > 0 &&
+      Object.prototype.hasOwnProperty.call(SEASON_COEF, s) &&
+      Object.prototype.hasOwnProperty.call(DAY_COEF, d)
+    ){
+      document.getElementById('visitors').value = v;
+      document.getElementById('capacity').value = c;
+      document.querySelector(`input[name="season"][value="${s}"]`).checked = true;
+      document.querySelector(`input[name="day"][value="${d}"]`).checked = true;
+      calculateAndRender(v, c, s, d, false);
+    }
+  })();
+</script>
+
+</body>
+</html>
